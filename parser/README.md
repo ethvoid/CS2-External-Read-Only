@@ -1,10 +1,10 @@
-# VPK + KV3 Parser
+﻿# VPK + KV3 Parser
 
 This folder contains a standalone parser:
 
 - `vpk_kv3_parser.cpp`
 
-## What it does
+## What It Does
 
 - Finds `pak01_dir.vpk` automatically (or uses a path argument).
 - Opens and parses the VPK directory tree.
@@ -18,15 +18,6 @@ This folder contains a standalone parser:
   - Detects embedded SVG payloads when present.
 
 ## Build (MSVC)
-
-Menu-driven build UI:
-
-```powershell
-cd C:\Users\user\Desktop\project69\Source\parser
-.\build.bat
-```
-
-Direct `cl` command:
 
 ```powershell
 cd C:\Users\user\Desktop\project69\Source\parser
@@ -50,5 +41,5 @@ Explicit VPK path:
 You can also set:
 
 ```powershell
-$env:PROJECT69_CS2_PAK_PATH = "C:\...\pak01_dir.vpk"
+$env:PROJECT69_CS2_PAK_PATH="C:\...\pak01_dir.vpk"
 ```
