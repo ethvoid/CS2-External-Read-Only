@@ -1,0 +1,16 @@
+.vs/
+RELEASE/
+parser/build/
+*.obj
+*.iobj
+*.ipdb
+*.pdb
+*.idb
+*.ilk
+*.tlog
+*.lastbuildstate
+*.vcxproj.user
+*.suo
+*.user
+*.cache
+*.log

@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{7AE54893-0EC7-4B50-B043-748FDA82BDB3}</ProjectGuid>
+    <RootNamespace>Project69External</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(SolutionDir)RELEASE\</OutDir>
+    <IntDir>$(SolutionDir)RELEASE\compiler\$(ProjectName)\$(Configuration)\</IntDir>
+    <TargetName>project69_external</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)RELEASE</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(SolutionDir)RELEASE\</OutDir>
+    <IntDir>$(SolutionDir)RELEASE\compiler\$(ProjectName)\$(Configuration)\</IntDir>
+    <TargetName>project69_external</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)RELEASE</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;UNICODE;_UNICODE;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(SolutionDir)External;$(SolutionDir)External\sdk;$(SolutionDir)External\features;$(SolutionDir)External\overlay;$(SolutionDir)External\ui;$(SolutionDir)External\imgui-master;$(SolutionDir)External\imgui-master\backends;$(SolutionDir)..\dump\output;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;dwmapi.lib;d3dcompiler.lib;user32.lib;gdi32.lib;kernel32.lib;shell32.lib;ole32.lib;winhttp.lib;wininet.lib;windowsapp.lib;winmm.lib;advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;UNICODE;_UNICODE;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(SolutionDir)External;$(SolutionDir)External\sdk;$(SolutionDir)External\features;$(SolutionDir)External\overlay;$(SolutionDir)External\ui;$(SolutionDir)External\imgui-master;$(SolutionDir)External\imgui-master\backends;$(SolutionDir)..\dump\output;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;dwmapi.lib;d3dcompiler.lib;user32.lib;gdi32.lib;kernel32.lib;shell32.lib;ole32.lib;winhttp.lib;wininet.lib;windowsapp.lib;winmm.lib;advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="External\main.cpp" />
+    <ClCompile Include="External\overlay\menu.cpp" />
+    <ClCompile Include="External\features\esp.cpp" />
+    <ClCompile Include="External\features\aimbot.cpp" />
+    <ClCompile Include="External\features\triggerbot.cpp" />
+    <ClCompile Include="External\ui\imgui_layer.cpp" />
+    <ClCompile Include="External\imgui-master\imgui.cpp" />
+    <ClCompile Include="External\imgui-master\imgui_draw.cpp" />
+    <ClCompile Include="External\imgui-master\imgui_tables.cpp" />
+    <ClCompile Include="External\imgui-master\imgui_widgets.cpp" />
+    <ClCompile Include="External\imgui-master\backends\imgui_impl_dx11.cpp" />
+    <ClCompile Include="External\imgui-master\backends\imgui_impl_win32.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="External\overlay\menu.h" />
+    <ClInclude Include="External\features\aimbot.h" />
+    <ClInclude Include="External\features\esp.h" />
+    <ClInclude Include="External\features\triggerbot.h" />
+    <ClInclude Include="External\features\misc.h" />
+    <ClInclude Include="External\features\map_visibility.h" />
+    <ClInclude Include="External\features\map_visibility_runtime.h" />
+    <ClInclude Include="External\features\combat_utils.h" />
+    <ClInclude Include="External\ui\imgui_layer.h" />
+    <ClInclude Include="External\sdk\config.h" />
+    <ClInclude Include="External\sdk\config_system.h" />
+    <ClInclude Include="External\sdk\offset_manager.h" />
+    <ClInclude Include="External\sdk\offset_updater.h" />
+    <ClInclude Include="External\sdk\offset_dumper.h" />
+    <ClInclude Include="External\sdk\offsets.h" />
+    <ClInclude Include="External\sdk\logger.h" />
+    <ClInclude Include="External\sdk\perf_profiler.h" />
+    <ClInclude Include="External\sdk\color.h" />
+    <ClInclude Include="External\sdk\structs.h" />
+    <ClInclude Include="External\sdk\cs2_math.h" />
+    <ClInclude Include="External\memory\memory.h" />
+    <ClInclude Include="External\runtime\threading\frame_types.h" />
+    <ClInclude Include="External\runtime\threading\published_buffer.h" />
+    <ClInclude Include="External\runtime\threading\threaded_runtime.h" />
+    <ClInclude Include="External\thirdparty\nanosvg\nanosvg.h" />
+    <ClInclude Include="External\thirdparty\nanosvg\nanosvgrast.h" />
+    <ClInclude Include="External\thirdparty\nlohmann\json.hpp" />
+    <ClInclude Include="External\app\main_overlay_platform.inl" />
+    <ClInclude Include="External\app\main_runtime_utils.inl" />
+    <ClInclude Include="External\app\main_logging_panels.inl" />
+    <ClInclude Include="External\app\main_app_entry.inl" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>
