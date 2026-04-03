@@ -41,15 +41,7 @@ const char* ESP::EnsureMapCollisionParserCache(std::uint32_t cs2_pid) {
 
 void ESP::PreloadStartupAssets(std::uint32_t cs2_pid) {
     WarmupAssets();
-    const int original_mode = (std::clamp)(g_Config.ui.weapon_icon_source, 0, 1);
-
-    g_Config.ui.weapon_icon_source = 0;
-    EnsureWeaponIconsLoaded(cs2_pid);
-
-    g_Config.ui.weapon_icon_source = 1;
-    EnsureWeaponIconsLoaded(cs2_pid);
-
-    g_Config.ui.weapon_icon_source = original_mode;
+    // Weapon visuals are removed; keep single-pass icon cache warmup for internal fallbacks.
     EnsureWeaponIconsLoaded(cs2_pid);
 }
 
@@ -161,16 +153,31 @@ void ESP::CollectEntitySnapshot(Memory& mem, uintptr_t client, runtime::threadin
     out.view_matrix = mem.Read<view_matrix_t>(add_offset(client, offsets::dwViewMatrix));
     const uintptr_t global_vars = mem.Read<uintptr_t>(client + offsets::dwGlobalVars);
     out.current_time = global_vars ? mem.Read<float>(global_vars + 0x30) : 0.0f;
+    const bool flash_collision_overlay_active =
+        g_Config.ui.flash_collision_overlay
+        && std::isfinite(out.current_time)
+        && out.current_time > 0.0f
+        && [&]() {
+            const float flash_end_time = mem.Read<float>(local_pawn + schemas::C_CSPlayerPawnBase::m_flFlashBangTime);
+            const float flash_duration = mem.Read<float>(local_pawn + schemas::C_CSPlayerPawnBase::m_flFlashDuration);
+            const float remaining = flash_end_time - out.current_time;
+            return std::isfinite(flash_end_time)
+                && std::isfinite(flash_duration)
+                && flash_duration > 0.01f
+                && remaining > 0.01f
+                && remaining <= 12.0f;
+        }();
+    const bool effective_map_vis_check_enabled = map_vis_check_enabled || flash_collision_overlay_active;
 
     const ULONGLONG now = GetTickCount64();
 
-    if (map_vis_check_enabled) {
+    if (effective_map_vis_check_enabled) {
         if (s_last_map_preload_pid != mem.process_id || !s_last_map_vis_enabled) {
             MapVisibility::PreloadAllMapsOnStartup(&mem, client);
             s_last_map_preload_pid = mem.process_id;
         }
     }
-    s_last_map_vis_enabled = map_vis_check_enabled;
+    s_last_map_vis_enabled = effective_map_vis_check_enabled;
 
     if (s_layout_cache.process_id != mem.process_id
         || s_layout_cache.entity_list != entity_list
@@ -186,7 +193,7 @@ void ESP::CollectEntitySnapshot(Memory& mem, uintptr_t client, runtime::threadin
 
     if ((now - s_last_map_poll_tick) >= 250ULL) {
         s_last_map_poll_tick = now;
-        const MapVisibility::DebugInfo vis_info = MapVisibility::GetDebugInfo(&mem, client, map_vis_check_enabled);
+        const MapVisibility::DebugInfo vis_info = MapVisibility::GetDebugInfo(&mem, client, effective_map_vis_check_enabled);
         s_cached_map_name = vis_info.active_map;
     }
     out.map_name = s_cached_map_name;
@@ -263,7 +270,7 @@ void ESP::CollectEntitySnapshot(Memory& mem, uintptr_t client, runtime::threadin
         entry.origin = runtime::threading::Vec3f{ origin.x, origin.y, origin.z };
         entry.origin_valid = IsReasonableWorldPos(origin);
         entry.alive = (health > 0 && health <= 100);
-        entry.visible = IsPawnVisibleCached(mem, client, entity_list, layout.entry_off, layout.stride, pawn, local_eye, map_vis_check_enabled);
+        entry.visible = IsPawnVisibleCached(mem, client, entity_list, layout.entry_off, layout.stride, pawn, local_eye, effective_map_vis_check_enabled);
         entry.scoped = mem.Read<bool>(add_offset(pawn, schemas::C_CSPlayerPawn::m_bIsScoped));
         entry.defusing = mem.Read<bool>(add_offset(pawn, schemas::C_CSPlayerPawn::m_bIsDefusing));
         entry.armor = (std::clamp)(mem.Read<int>(add_offset(pawn, schemas::C_CSPlayerPawn::m_ArmorValue)), 0, 200);
@@ -461,43 +468,6 @@ static void DrawLocalFlashBlackOverlay(int screen_width, int screen_height, floa
     draw::rect_filled(0.0f, 0.0f, static_cast<float>(screen_width), static_cast<float>(screen_height), draw::rgba(0, 0, 0, alpha));
 }
 
-static void DrawSniperCrosshair(Memory& mem, uintptr_t client, uintptr_t local_pawn, int screen_width, int screen_height) {
-    if (!g_Config.ui.visuals_sniper_crosshair || !client || !local_pawn || screen_width <= 0 || screen_height <= 0) {
-        return;
-    }
-
-    const int hp = mem.Read<int>(local_pawn + schemas::C_BaseEntity::m_iHealth);
-    if (hp <= 0 || hp > 100) {
-        return;
-    }
-
-    const std::uint16_t weapon_id = combat_utils::ReadLocalWeaponId(mem, client, local_pawn);
-    if (combat_utils::WeaponGroupFromId(weapon_id) != 5) {
-        return;
-    }
-
-    const bool scoped = mem.Read<bool>(local_pawn + schemas::C_CSPlayerPawn::m_bIsScoped);
-    if (scoped) {
-        return;
-    }
-
-    draw::rgba color = g_Config.ui.visuals_sniper_crosshair_color;
-    if (color.a == 0) {
-        color = draw::rgba(255, 255, 255, 255);
-    }
-
-    const float cx = static_cast<float>(screen_width) * 0.5f;
-    const float cy = static_cast<float>(screen_height) * 0.5f;
-    const float segment = (std::clamp)(static_cast<float>((std::min)(screen_width, screen_height)) * 0.008f, 5.0f, 12.0f);
-    const float gap = (std::clamp)(segment * 0.45f, 2.0f, 6.0f);
-    const float thickness = 1.6f;
-
-    draw::line(cx - gap - segment, cy, cx - gap, cy, color, thickness);
-    draw::line(cx + gap, cy, cx + gap + segment, cy, color, thickness);
-    draw::line(cx, cy - gap - segment, cx, cy - gap, color, thickness);
-    draw::line(cx, cy + gap, cx, cy + gap + segment, color, thickness);
-}
-
 struct PlayerInfoFlagSnapshot {
     bool scoped{ false };
     bool defusing{ false };
@@ -653,50 +623,32 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
     const bool show_radar_widget = settings::g_misc.radar;
     const bool show_watermark_widget = settings::g_misc.watermark;
     const bool show_bomb_widget = settings::g_misc.bomb;
-    const bool show_spotify_widget = g_Config.ui.spotify_enabled;
-    const bool show_sniper_crosshair = g_Config.ui.visuals_sniper_crosshair;
     const bool flash_black_overlay_feature_enabled = g_Config.ui.flash_black_overlay;
     const bool show_distance = cfg.distance;
     const bool show_info_flags = cfg.m_info_flags.enabled && ((cfg.m_info_flags.flags & k_player_info_flags_mask) != 0);
     const int enabled_info_flags_mask = cfg.m_info_flags.flags & k_player_info_flags_mask;
     const bool player_overlay_enabled =
         cfg.enabled
-        || cfg.m_weapon.enabled
-        || cfg.m_weapon.show_icon
         || show_name
         || show_distance
         || show_info_flags;
-    const bool has_weapon_overlay = cfg.m_weapon.enabled || cfg.m_weapon.show_icon;
-    const bool show_smoke_radius = settings::g_esp.smoke_radius;
 
     if (!player_overlay_enabled
         && !flash_black_overlay_feature_enabled
         && !show_spectator_widget
         && !show_radar_widget
         && !show_watermark_widget
-        && !show_bomb_widget
-        && !show_spotify_widget
-        && !show_sniper_crosshair
-        && !show_smoke_radius) {
+        && !show_bomb_widget) {
         return;
     }
 
     DrawWatermarkWidget(screen_width, screen_height);
-    DrawSpotifyWidget(screen_width, screen_height);
-
-    if (has_weapon_overlay) {
-        EnsureWeaponIconsLoaded(mem.process_id);
-    }
 
     const uintptr_t entity_list = mem.Read<uintptr_t>(client + offsets::dwEntityList);
     const uintptr_t local_pawn = mem.Read<uintptr_t>(client + offsets::dwLocalPlayerPawn);
     const uintptr_t local_controller = mem.Read<uintptr_t>(client + offsets::dwLocalPlayerController);
     if (!entity_list || !local_pawn) {
         return;
-    }
-
-    if (show_sniper_crosshair) {
-        DrawSniperCrosshair(mem, client, local_pawn, screen_width, screen_height);
     }
 
     const std::uint32_t local_pawn_handle = local_controller
@@ -716,6 +668,9 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
     if (flash_black_overlay_feature_enabled && flash_state.active) {
         DrawLocalFlashBlackOverlay(screen_width, screen_height, flash_state.ratio);
     }
+    const bool effective_map_vis_check_enabled =
+        g_Config.settings.map_vis_check
+        || (g_Config.ui.flash_collision_overlay && flash_state.active);
 
     struct RenderLayoutCache {
         DWORD process_id{ 0 };
@@ -748,6 +703,15 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
         const bool use_threaded_players = g_threaded_esp_frame != nullptr;
         if (use_threaded_players) {
             for (const auto& player : g_threaded_esp_frame->players) {
+                const bool is_local_player =
+                    (player.pawn != 0 && player.pawn == local_pawn)
+                    || (player.controller != 0 && player.controller == local_controller)
+                    || (local_pawn_handle != 0u && player.pawn_handle != 0u && player.pawn_handle == local_pawn_handle)
+                    || (local_pawn_index != 0u && player.pawn_index != 0u && player.pawn_index == local_pawn_index);
+                if (is_local_player) {
+                    continue;
+                }
+
                 if (!player.alive || player.health <= 0 || player.health > 100) {
                     continue;
                 }
@@ -854,27 +818,7 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
                     DrawPlayerInfoFlagsColumn(x, y, w, enabled_info_flags_mask, flags_snapshot);
                 }
 
-                if (cfg.m_weapon.enabled || cfg.m_weapon.show_icon) {
-                    const std::uint16_t wid = player.weapon_id;
-                    draw::rgba weap_col = cfg.m_weapon.text_color;
-                    if (weap_col.a == 0) {
-                        weap_col = draw::rgba(255, 255, 255, 255);
-                    }
-                    if (cfg.m_weapon.show_icon) {
-                        const float slot = ComputePlayerWeaponIconSlot(h);
-                        if (const WeaponIconTexture* tex = GetWeaponTextureById(wid)) {
-                            DrawWeaponIconTexture(tex, x + w * 0.5f, y + h + 2.0f, slot, weap_col);
-                        } else if (cfg.m_weapon.enabled && wid != 0) {
-                            if (const char* weapon_label = WeaponIdToName(wid); weapon_label && weapon_label[0] != '\0') {
-                                draw::text<draw::tstyles::outlined>(x, y + h + 2.0f, weapon_label, weap_col);
-                            }
-                        }
-                    } else if (cfg.m_weapon.enabled && wid != 0) {
-                        if (const char* weapon_label = WeaponIdToName(wid); weapon_label && weapon_label[0] != '\0') {
-                            draw::text<draw::tstyles::outlined>(x, y + h + 2.0f, weapon_label, weap_col);
-                        }
-                    }
-                }
+                // Weapon visuals removed.
             }
         } else {
             for (int i = 1; i <= 64; ++i) {
@@ -914,7 +858,7 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
                     continue;
                 }
 
-                const bool is_visible = IsPawnVisibleCached(mem, client, entity_list, layout.entry_off, layout.stride, pawn, local_eye, g_Config.settings.map_vis_check);
+                const bool is_visible = IsPawnVisibleCached(mem, client, entity_list, layout.entry_off, layout.stride, pawn, local_eye, effective_map_vis_check_enabled);
                 if (cfg.visible_only && !is_visible) {
                     continue;
                 }
@@ -993,53 +937,12 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
                     DrawPlayerInfoFlagsColumn(x, y, w, enabled_info_flags_mask, flags_snapshot);
                 }
 
-                if (cfg.m_weapon.enabled || cfg.m_weapon.show_icon) {
-                    const std::uint16_t wid = ReadWeaponId(mem, entity_list, layout.entry_off, layout.stride, pawn);
-
-                    draw::rgba weap_col = cfg.m_weapon.text_color;
-                    if (weap_col.a == 0) {
-                        weap_col = draw::rgba(255, 255, 255, 255);
-                    }
-                    if (cfg.m_weapon.show_icon) {
-                        const float slot = ComputePlayerWeaponIconSlot(h);
-                        if (const WeaponIconTexture* tex = GetWeaponTextureById(wid)) {
-                            DrawWeaponIconTexture(tex, x + w * 0.5f, y + h + 2.0f, slot, weap_col);
-                        } else if (cfg.m_weapon.enabled && wid != 0) {
-                            const char* weapon_label = WeaponIdToName(wid);
-                            if (weapon_label && weapon_label[0] != '\0') {
-                                draw::text<draw::tstyles::outlined>(x, y + h + 2.0f, weapon_label, weap_col);
-                            }
-                        }
-                    } else if (cfg.m_weapon.enabled && wid != 0) {
-                        const char* weapon_label = WeaponIdToName(wid);
-                        if (weapon_label && weapon_label[0] != '\0') {
-                            draw::text<draw::tstyles::outlined>(x, y + h + 2.0f, weapon_label, weap_col);
-                        }
-                    }
-                }
+                // Weapon visuals removed.
             }
         }
     }
 
-    if (show_smoke_radius) {
-        static thread_local std::vector<GrenadeRadiusEntry> grenade_radius_entries{};
-        CollectActiveGrenadeRadiusEntries(mem, entity_list, layout, grenade_radius_entries);
-        for (const GrenadeRadiusEntry& entry : grenade_radius_entries) {
-            if (!IsReasonableWorldPos(entry.origin)) {
-                continue;
-            }
-
-            if (entry.item_id == 45u) {
-                DrawGroundRadius(entry.origin, 145.0f, view_matrix, screen_width, screen_height, draw::rgba(190, 190, 190, 190));
-            } else if (entry.item_id == 43u) {
-                DrawGroundRadius(entry.origin, 210.0f, view_matrix, screen_width, screen_height, draw::rgba(255, 220, 120, 170));
-                Vector2 pos{};
-                if (math::WorldToScreen(entry.origin, pos, view_matrix, screen_width, screen_height)) {
-                    draw::text<draw::tstyles::outlined>(pos.x + 4.0f, pos.y - 8.0f, "flash", draw::rgba(255, 220, 120, 230));
-                }
-            }
-        }
-    }
+    // Utility visuals removed.
 
     bool use_legacy_spectator_scan = show_spectator_widget && local_controller;
     if (show_spectator_widget && g_threaded_esp_frame) {
@@ -1211,15 +1114,17 @@ void ESP::Render(Memory& mem, uintptr_t client, int screen_width, int screen_hei
             local_armor,
             bomb_state
         );
-        float& bx = settings::g_misc.bomb_pos_x;
-        float& by = settings::g_misc.bomb_pos_y;
-        DrawBombIndicatorWidget(
-            has_planted_bomb ? &bomb_state : nullptr,
-            bx,
-            by,
-            screen_width,
-            screen_height,
-            g_Config.ui.visuals_bomb_color
-        );
+        if (has_planted_bomb || g_Config.menu_open) {
+            float& bx = settings::g_misc.bomb_pos_x;
+            float& by = settings::g_misc.bomb_pos_y;
+            DrawBombIndicatorWidget(
+                has_planted_bomb ? &bomb_state : nullptr,
+                bx,
+                by,
+                screen_width,
+                screen_height,
+                g_Config.ui.visuals_bomb_color
+            );
+        }
     }
 }
